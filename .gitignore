@@ -41,9 +41,8 @@ e2e/e2e-data/
 
 
 # Coverage reports
+reports/
 coverage.out
-coverage.html
-coverage.svg
 coverage/
 test-results/
 .invincible.port

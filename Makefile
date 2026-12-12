@@ -1,23 +1,16 @@
-.PHONY: dev test coverage build generate seed-perf seed-demo screenshots screenshots-headed e2e e2e-ui lint fmt clean
+.PHONY: dev test build generate seed-perf seed-demo screenshots screenshots-headed e2e e2e-ui lint fmt clean
+
+# Minimum statement coverage enforced by GoShip (keep in sync with .github/workflows/ci.yml)
+MIN_COVERAGE ?= 65
 
 ## Format all Go source files
 fmt:
 	gofmt -w .
 
-## Run all linters: gofmt, go vet, staticcheck, deadcode
+## Run the linters GoShip does not cover: staticcheck and deadcode
 lint:
-	@echo "── gofmt ──"
-	@unformatted=$$(gofmt -l .); if [ -n "$$unformatted" ]; then echo "$$unformatted"; exit 1; fi
-	@echo "── go vet ──"
-	go vet ./...
-	@echo "── go mod tidy check ──"
-	go mod tidy
-	@git diff --exit-code go.mod go.sum || (echo "go.mod or go.sum is not tidy. Run go mod tidy and commit."; exit 1)
-	@echo "── staticcheck ──"
-	go run honnef.co/go/tools/cmd/staticcheck@v0.8.1 ./...
-	@echo "── deadcode ──"
+	go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 	go run golang.org/x/tools/cmd/deadcode@v0.50.0 -test ./...
-	@echo "All checks passed."
 
 ## Regenerate OpenAPI spec from handler annotations
 generate:
@@ -65,16 +58,9 @@ e2e-ui:
 dev:
 	invincible
 
-## Run all Go integration tests
+## Run Go checks and tests via GoShip with a statement coverage gate and reports in reports/
 test:
-	go test ./... -count=1
-
-## Generate treemap coverage report (install: go install github.com/nikolaydubina/go-cover-treemap@v1.5.1)
-coverage:
-	go test ./... -count=1 -coverprofile=coverage.out -covermode=atomic -coverpkg=./...
-	go tool cover -func=coverage.out | tail -1
-	go tool cover -html=coverage.out -o coverage.html
-	go-cover-treemap -coverprofile coverage.out -w 1800 -h 900 -percent > coverage.svg
+	go tool goship --packages ./internal/... --checks gofmt,vet,tidy --min-coverage $(MIN_COVERAGE) --gotest-count=1
 
 ## Build Go binary and Vue production bundle
 build: generate
@@ -87,4 +73,4 @@ db-reset:
 
 ## Remove build artifacts and local database
 clean:
-	rm -rf bin ui/dist degubase.db degubase.db-shm degubase.db-wal
+	rm -rf bin ui/dist degubase.db degubase.db-shm degubase.db-wal reports

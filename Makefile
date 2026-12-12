@@ -3,6 +3,10 @@
 # Minimum statement coverage enforced by GoShip (keep in sync with .github/workflows/ci.yml)
 MIN_COVERAGE ?= 60
 
+# Internal packages under test, excluding test-only helpers that would
+# otherwise be reported as 0% coverage noise.
+TEST_PACKAGES = $(shell go list ./internal/... | grep -v '/testutil$$' | paste -sd, -)
+
 ## Format all Go source files
 fmt:
 	gofmt -w .
@@ -60,7 +64,7 @@ dev:
 
 ## Run Go checks and tests via GoShip with a statement coverage gate and reports in reports/
 test:
-	go tool goship --packages ./internal/... --checks gofmt,vet,tidy --min-coverage $(MIN_COVERAGE) --gotest-count=1
+	go tool goship --packages $(TEST_PACKAGES) --checks gofmt,vet,tidy --min-coverage $(MIN_COVERAGE) --gotest-count=1
 
 ## Build Go binary and Vue production bundle
 build: generate

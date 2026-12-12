@@ -128,7 +128,7 @@ make e2e
 make e2e-ui
 ```
 
-Go checks and tests run through [GoShip](https://github.com/saintedlama/goship), pinned as a module tool in `go.mod`, so there is no separate install step: `make test` invokes `go tool goship`. GoShip runs the `gofmt`, `go vet`, and `go mod tidy -diff` checks, prints live per-package results and statement coverage, exports JUnit, Cobertura, and LCOV reports to `reports/`, and fails the run when a check fails or total statement coverage drops below `MIN_COVERAGE` (60% by default). Override the gate for one run with `make test MIN_COVERAGE=80`; use `MIN_COVERAGE=0` to disable it.
+Go checks and tests run through [GoShip](https://github.com/saintedlama/goship), pinned as a module tool in `go.mod`, so there is no separate install step: `make test` invokes `go tool goship`. GoShip runs the `gofmt`, `go vet`, and `go mod tidy -diff` checks, prints live per-package results and statement coverage, exports JUnit, Cobertura, and LCOV reports to `reports/`, and fails the run when a check fails or total statement coverage drops below `MIN_COVERAGE` (60% by default). Override the gate for one run with `make test MIN_COVERAGE=80`; use `MIN_COVERAGE=0` to disable it. The test-only helper package `internal/testutil` is excluded from the coverage run so it does not show up as 0% coverage.
 
 CI runs the same tool as a GitHub Action with the same checks and coverage gate, plus `-race` and a rerun of failed tests.
 

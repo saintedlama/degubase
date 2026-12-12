@@ -38,11 +38,16 @@ jobs:
       - name: staticcheck
         run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
+      # Select the packages under test, excluding the test-only helper package.
+      - name: Resolve test packages
+        id: packages
+        run: echo "packages=$(go list ./internal/... | grep -v '/testutil$' | paste -sd, -)" >> "$GITHUB_OUTPUT"
+
       - name: Go tests and checks
         id: goship
         uses: saintedlama/goship@v2
         with:
-          packages: ./internal/...
+          packages: ${{ steps.packages.outputs.packages }}
           checks: gofmt,vet,tidy
           min-coverage: 60
           rerun-fails: 1

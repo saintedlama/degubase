@@ -42,7 +42,9 @@ func (s *Store) Store(_ context.Context, name string, mimeType string, reader io
 
 	size, err := io.Copy(f, reader)
 	if err != nil {
-		os.Remove(path)
+		// Close before removing so Windows releases the file handle.
+		_ = f.Close()
+		_ = os.Remove(path)
 		return nil, fmt.Errorf("write file: %w", err)
 	}
 

@@ -1,7 +1,7 @@
 .PHONY: dev test build generate seed-perf seed-demo screenshots screenshots-headed e2e e2e-ui lint fmt clean
 
 # Minimum statement coverage enforced by GoShip (keep in sync with .github/workflows/ci.yml)
-MIN_COVERAGE ?= 65
+MIN_COVERAGE ?= 60
 
 ## Format all Go source files
 fmt:

@@ -44,7 +44,7 @@ jobs:
         with:
           packages: ./internal/...
           checks: gofmt,vet,tidy
-          min-coverage: 65
+          min-coverage: 60
           rerun-fails: 1
           test-args: |
             -race

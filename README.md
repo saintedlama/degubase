@@ -274,10 +274,10 @@ Degubase is built with **Go** and **Vue 3** (Vite + Tailwind CSS).
 ### Common Commands
 ```bash
 make dev           # Starts Go backend and Vite UI with hot-module reload
-make test          # Runs all Go unit and integration tests
+make test          # Runs repo checks, Go tests, and coverage gate via GoShip
 make seed-demo     # Populates local DB with sample workspaces & records
 make build         # Builds production binary with embedded UI assets
-make lint          # Runs gofmt, go vet, staticcheck, and deadcode checks
+make lint          # Runs staticcheck and deadcode checks
 ```
 
 </details>

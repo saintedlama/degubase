@@ -31,45 +31,36 @@ jobs:
             e2e/pnpm-lock.yaml
           install: false
 
-      - name: Check formatting
-        run: |
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "The following files are not formatted:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Check go.mod is tidy
-        run: |
-          go mod tidy
-          if ! git diff --exit-code go.mod go.sum; then
-            echo "go.mod or go.sum is not tidy. Run 'go mod tidy' and commit."
-            exit 1
-          fi
-
       - name: deadcode
         run: go run golang.org/x/tools/cmd/deadcode@v0.50.0 -test ./...
 
       - name: staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.1 ./...
+        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 
-      - name: Install gotestsum
-        run: go install gotest.tools/gotestsum@v1.13.0
+      # Select the packages under test, excluding the test-only helper package.
+      - name: Resolve test packages
+        id: packages
+        run: echo "packages=$(go list ./internal/... | grep -v '/testutil$' | paste -sd, -)" >> "$GITHUB_OUTPUT"
 
-      - name: Go test
-        run: |
-          gotestsum \
-            --junitfile report.xml \
-            --format testname \
-            -- \
-            -race \
-            -coverprofile=coverage.out \
-            -covermode=atomic \
-            ./internal/...
+      - name: Go tests and checks
+        id: goship
+        uses: saintedlama/goship@v2
+        with:
+          packages: ${{ steps.packages.outputs.packages }}
+          checks: gofmt,vet,tidy
+          min-coverage: 60
+          rerun-fails: 1
+          test-args: |
+            -race
+            -count=1
+
+      - name: Upload test and coverage reports
+        if: ${{ !cancelled() && steps.goship.outputs.export-dir != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: goship-reports
+          path: ${{ steps.goship.outputs.export-dir }}
+          retention-days: 7
 
       - name: Install UI dependencies
         run: pnpm install --frozen-lockfile

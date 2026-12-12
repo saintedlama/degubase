@@ -118,7 +118,7 @@ Alternatively, you can run the backend and frontend separately:
 Always run tests before submitting a pull request:
 
 ```bash
-# Run all Go unit and integration tests
+# Run repository checks and all Go unit and integration tests
 make test
 
 # Run Playwright E2E smoke tests
@@ -126,10 +126,11 @@ make e2e
 
 # Run Playwright interactive UI test runner
 make e2e-ui
-
-# Generate test coverage report
-make coverage
 ```
+
+Go checks and tests run through [GoShip](https://github.com/saintedlama/goship), pinned as a module tool in `go.mod`, so there is no separate install step: `make test` invokes `go tool goship`. GoShip runs the `gofmt`, `go vet`, and `go mod tidy -diff` checks, prints live per-package results and statement coverage, exports JUnit, Cobertura, and LCOV reports to `reports/`, and fails the run when a check fails or total statement coverage drops below `MIN_COVERAGE` (60% by default). Override the gate for one run with `make test MIN_COVERAGE=80`; use `MIN_COVERAGE=0` to disable it. The test-only helper package `internal/testutil` is excluded from the coverage run so it does not show up as 0% coverage.
+
+CI runs the same tool as a GitHub Action with the same checks and coverage gate, plus `-race` and a rerun of failed tests.
 
 ### Linting & Formatting
 
@@ -139,9 +140,11 @@ Degubase enforces strict formatting and linting in CI:
 # Auto-format all Go source files
 make fmt
 
-# Run all linters (gofmt, go vet, staticcheck, deadcode, go mod tidy)
+# Run the linters GoShip does not cover (staticcheck, deadcode)
 make lint
 ```
+
+Formatting, vet, and module tidiness are enforced by `make test` through GoShip; `make lint` covers the remaining repository-wide linters (`staticcheck` and `deadcode`).
 
 Ensure frontend code conforms to formatting conventions:
 ```bash

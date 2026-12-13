@@ -1,4 +1,4 @@
-.PHONY: dev test build generate seed-perf seed-demo screenshots screenshots-headed e2e e2e-ui lint fmt clean
+.PHONY: dev test build generate seed-perf seed-demo screenshots screenshots-headed e2e e2e-ui fmt clean
 
 # Minimum statement coverage enforced by GoShip (keep in sync with .github/workflows/ci.yml)
 MIN_COVERAGE ?= 60
@@ -6,11 +6,6 @@ MIN_COVERAGE ?= 60
 ## Format all Go source files
 fmt:
 	gofmt -w .
-
-## Run the linters GoShip does not cover: staticcheck and deadcode
-lint:
-	go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-	go run golang.org/x/tools/cmd/deadcode@v0.50.0 -test ./...
 
 ## Regenerate OpenAPI spec from handler annotations
 generate:
@@ -60,7 +55,7 @@ dev:
 
 ## Run Go checks and tests via GoShip with a statement coverage gate and reports in reports/
 test:
-	go tool goship --packages ./internal/... --coverage-ignore testutil --checks gofmt,vet,tidy --min-coverage $(MIN_COVERAGE) --gotest-count=1
+	go tool goship --packages ./internal/... --coverage-ignore testutil --min-coverage $(MIN_COVERAGE) --gotest-count=1
 
 ## Build Go binary and Vue production bundle
 build: generate

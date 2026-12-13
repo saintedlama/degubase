@@ -31,19 +31,13 @@ jobs:
             e2e/pnpm-lock.yaml
           install: false
 
-      - name: deadcode
-        run: go run golang.org/x/tools/cmd/deadcode@v0.50.0 -test ./...
-
-      - name: staticcheck
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
-
       - name: Go tests and checks
         id: goship
-        uses: saintedlama/goship@v2
+        # TODO: switch back to saintedlama/goship@v2 once the v2.4.0 release is cut.
+        uses: saintedlama/goship@80866c68668e55ee780d945bd75361aa3e14d94d
         with:
           packages: ./internal/...
           coverage-ignore: testutil
-          checks: gofmt,vet,tidy
           min-coverage: 60
           rerun-fails: 1
           test-args: |

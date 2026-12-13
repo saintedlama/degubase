@@ -277,7 +277,6 @@ make dev           # Starts Go backend and Vite UI with hot-module reload
 make test          # Runs repo checks, Go tests, and coverage gate via GoShip
 make seed-demo     # Populates local DB with sample workspaces & records
 make build         # Builds production binary with embedded UI assets
-make lint          # Runs staticcheck and deadcode checks
 ```
 
 </details>

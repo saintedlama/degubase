@@ -128,23 +128,18 @@ make e2e
 make e2e-ui
 ```
 
-Go checks and tests run through [GoShip](https://github.com/saintedlama/goship), pinned as a module tool in `go.mod`, so there is no separate install step: `make test` invokes `go tool goship`. GoShip runs the `gofmt`, `go vet`, and `go mod tidy -diff` checks, prints live per-package results and statement coverage, exports JUnit, Cobertura, and LCOV reports to `reports/`, and fails the run when a check fails or total statement coverage drops below `MIN_COVERAGE` (60% by default). Override the gate for one run with `make test MIN_COVERAGE=80`; use `MIN_COVERAGE=0` to disable it. Test-only helpers in `internal/testutil` are excluded from coverage via GoShip's `--coverage-ignore testutil`; their tests still run.
+Go checks and tests run through [GoShip](https://github.com/saintedlama/goship), pinned as a module tool in `go.mod`, so there is no separate install step: `make test` invokes `go tool goship`. GoShip runs the `gofmt`, `go vet`, `go mod tidy -diff`, `staticcheck`, and `deadcode` checks (configured in `goship.yaml`), prints live per-package results and statement coverage, exports JUnit, Cobertura, and LCOV reports to `reports/`, and fails the run when a check fails or total statement coverage drops below `MIN_COVERAGE` (60% by default). Override the gate for one run with `make test MIN_COVERAGE=80`; use `MIN_COVERAGE=0` to disable it. Test-only helpers in `internal/testutil` are excluded from coverage via GoShip's `--coverage-ignore testutil`; their tests still run.
 
 CI runs the same tool as a GitHub Action with the same checks and coverage gate, plus `-race` and a rerun of failed tests.
 
 ### Linting & Formatting
 
-Degubase enforces strict formatting and linting in CI:
+All Go checks run as part of `make test` through GoShip, configured in `goship.yaml`: `gofmt`, `go vet`, `go mod tidy -diff`, `staticcheck`, and `deadcode`.
 
 ```bash
 # Auto-format all Go source files
 make fmt
-
-# Run the linters GoShip does not cover (staticcheck, deadcode)
-make lint
 ```
-
-Formatting, vet, and module tidiness are enforced by `make test` through GoShip; `make lint` covers the remaining repository-wide linters (`staticcheck` and `deadcode`).
 
 Ensure frontend code conforms to formatting conventions:
 ```bash
@@ -215,7 +210,7 @@ degubase/
    - `fix: handle cyclic row links gracefully`
    - `docs: clarify Lua event triggers`
    - `test: add e2e test for Kanban column reordering`
-3. **Keep it green**: Ensure `make lint` and `make test` pass locally before pushing.
+3. **Keep it green**: Ensure `make test` passes locally before pushing.
 4. **Documentation**: If your PR introduces user-facing changes, update the relevant sections of `README.md` or API annotations.
 
 ---

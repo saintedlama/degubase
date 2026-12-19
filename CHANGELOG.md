@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/saintedlama/degubase/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+
+### Features
+
+* installable pwa ([#31](https://github.com/saintedlama/degubase/issues/31)) ([1ab8017](https://github.com/saintedlama/degubase/commit/1ab801734e97158b0dc4dadebdcfc80039620750))
+
 ## [1.2.0](https://github.com/saintedlama/degubase/compare/v1.1.0...v1.2.0) (2026-10-04)
 
 

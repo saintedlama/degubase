@@ -57,6 +57,15 @@
                         {{ isDark ? "Light mode" : "Dark mode" }}
                     </button>
 
+                    <button
+                        v-if="canInstall"
+                        class="flex items-center gap-2.5 w-full px-3 py-1.75 text-[13px] text-text-2 bg-transparent border-none cursor-pointer hover:bg-zinc-50 dark:hover:bg-[#2d2d2d] hover:text-text-1 transition-colors text-left"
+                        @click="doInstall"
+                    >
+                        <RiInstallLine size="15" />
+                        Install app
+                    </button>
+
                     <a
                         href="/api/docs/index.html"
                         target="_blank"
@@ -113,6 +122,7 @@ import { onClickOutside } from "@vueuse/core";
 import { useRouter } from "vue-router";
 import { useTheme } from "./useTheme.js";
 import { useAuth } from "../features/identity/useAuth.js";
+import { usePwa } from "./usePwa.js";
 import {
     RiMenuLine,
     RiUserLine,
@@ -122,6 +132,7 @@ import {
     RiCodeSSlashLine,
     RiDatabase2Line,
     RiHistoryLine,
+    RiInstallLine,
 } from "@remixicon/vue";
 
 defineProps({
@@ -133,6 +144,7 @@ defineEmits(["burger"]);
 const router = useRouter();
 const { isDark, toggle } = useTheme();
 const { user: currentUser, logout, authDisabled } = useAuth();
+const { canInstall, promptInstall } = usePwa();
 
 const dropdownOpen = ref(false);
 const userMenuRef = ref(null);
@@ -145,5 +157,10 @@ async function doLogout() {
     dropdownOpen.value = false;
     await logout();
     router.push("/login");
+}
+
+async function doInstall() {
+    dropdownOpen.value = false;
+    await promptInstall();
 }
 </script>

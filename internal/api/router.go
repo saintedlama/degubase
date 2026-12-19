@@ -351,6 +351,8 @@ func apiDocsLanding(w http.ResponseWriter, r *http.Request) {
 </html>`))
 }
 
+// Serve PWA manifest with explicit MIME type (Alpine lacks /etc/mime.types)
+// and appropriate Cache-Control headers for app shell vs. hashed assets.
 func spaHandler(dir string) http.Handler {
 	fileServer := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -358,11 +360,26 @@ func spaHandler(dir string) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		fullPath := filepath.Join(dir, filepath.FromSlash(path.Clean("/"+strings.TrimPrefix(r.URL.Path, "/"))))
+		cleanPath := path.Clean("/" + strings.TrimPrefix(r.URL.Path, "/"))
+		fullPath := filepath.Join(dir, filepath.FromSlash(cleanPath))
 		if _, err := os.Stat(fullPath); os.IsNotExist(err) {
+			w.Header().Set("Cache-Control", "no-cache")
 			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
 			return
 		}
+		applySPACacheHeaders(w, cleanPath)
 		fileServer.ServeHTTP(w, r)
 	})
+}
+
+func applySPACacheHeaders(w http.ResponseWriter, cleanPath string) {
+	switch {
+	case strings.HasSuffix(cleanPath, ".webmanifest"):
+		w.Header().Set("Content-Type", "application/manifest+json; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+	case cleanPath == "/" || cleanPath == "/index.html" || cleanPath == "/sw.js" || cleanPath == "/registerSW.js":
+		w.Header().Set("Cache-Control", "no-cache")
+	case strings.HasPrefix(cleanPath, "/assets/") && cleanPath != "/assets/logo.png" && cleanPath != "/assets/logo.svg":
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
 }

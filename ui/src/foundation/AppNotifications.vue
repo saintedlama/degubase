@@ -11,6 +11,13 @@
           <component :is="typeIcon(n.type)" size="15" class="shrink-0 mt-px" />
           <span class="flex-1">{{ n.message }}</span>
           <button
+            v-if="n.action"
+            class="shrink-0 font-semibold underline bg-transparent border-none cursor-pointer p-0 text-inherit hover:opacity-80"
+            @click="n.action.onClick(); dismiss(n.id)"
+          >
+            {{ n.action.label }}
+          </button>
+          <button
             class="shrink-0 opacity-60 hover:opacity-100 bg-transparent border-none cursor-pointer p-0 leading-none mt-px"
             @click="dismiss(n.id)"
           >

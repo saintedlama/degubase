@@ -85,6 +85,61 @@ func TestSPAHandler(t *testing.T) {
 	}
 }
 
+func TestSPAHandlerPWAHeaders(t *testing.T) {
+	dir := t.TempDir()
+	assetsDir := filepath.Join(dir, "assets")
+	if err := os.MkdirAll(assetsDir, 0o755); err != nil {
+		t.Fatalf("mkdir assets: %v", err)
+	}
+	files := map[string]string{
+		"index.html":          "INDEX",
+		"site.webmanifest":    `{"name":"DeguBase"}`,
+		"sw.js":               "// sw",
+		"assets/app-12345.js": "JS",
+		"assets/logo.svg":     "<svg/>",
+	}
+	for rel, content := range files {
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(rel)), []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s: %v", rel, err)
+		}
+	}
+
+	handler := spaHandler(dir)
+
+	cases := []struct {
+		path            string
+		wantCode        int
+		wantCache       string
+		wantContentType string
+	}{
+		{"/", http.StatusOK, "no-cache", ""},
+		{"/index.html", http.StatusMovedPermanently, "no-cache", ""},
+		{"/missing/route", http.StatusOK, "no-cache", ""},
+		{"/sw.js", http.StatusOK, "no-cache", ""},
+		{"/site.webmanifest", http.StatusOK, "no-cache", "application/manifest+json; charset=utf-8"},
+		{"/assets/app-12345.js", http.StatusOK, "public, max-age=31536000, immutable", ""},
+		{"/assets/logo.svg", http.StatusOK, "", ""},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.path, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, tc.path, nil))
+			if w.Code != tc.wantCode {
+				t.Fatalf("status = %d, want %d", w.Code, tc.wantCode)
+			}
+			if got := w.Header().Get("Cache-Control"); got != tc.wantCache {
+				t.Errorf("Cache-Control = %q, want %q", got, tc.wantCache)
+			}
+			if tc.wantContentType != "" {
+				if got := w.Header().Get("Content-Type"); got != tc.wantContentType {
+					t.Errorf("Content-Type = %q, want %q", got, tc.wantContentType)
+				}
+			}
+		})
+	}
+}
+
 func newRouterTestServer(t *testing.T, disableAuth bool, uiDir string, withAdminRoutes bool) *httptest.Server {
 	t.Helper()
 	st, err := store.New(":memory:")

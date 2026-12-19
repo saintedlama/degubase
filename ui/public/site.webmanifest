@@ -1,1 +1,31 @@
-{"name":"DeguBase","short_name":"DeguBase","icons":[{"src":"/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},{"src":"/android-chrome-512x512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#D2691E","background_color":"#FFF3E0","display":"standalone"}
+{
+  "id": "/",
+  "name": "DeguBase",
+  "short_name": "DeguBase",
+  "description": "Self-hosted workspace, structured tables, automations, and agent skills.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#D2691E",
+  "background_color": "#FFF3E0",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -60,8 +60,7 @@ Small fixes, typos, documentation improvements, and bug fixes are welcome direct
 
 Make sure the following tools are installed:
 - [Go](https://go.dev) 1.27 or newer
-- [Node.js](https://nodejs.org) 22 or newer
-- [pnpm](https://pnpm.io) 11+
+- [Node.js](https://nodejs.org) 22 or newer (with `npm`)
 - [air](https://github.com/air-verse/air) (for Go live reloading in development)
 - [swag](https://github.com/swaggo/swag) v1.16+ (for OpenAPI doc regeneration)
 
@@ -80,11 +79,11 @@ go install github.com/swaggo/swag/cmd/swag@v1.16.6
    ```
 2. Install frontend dependencies:
    ```bash
-   cd ui && pnpm install && cd ..
+   cd ui && npm install && cd ..
    ```
 3. Install E2E test dependencies (optional, for browser tests):
    ```bash
-   cd e2e && pnpm install && pnpm exec playwright install chromium && cd ..
+   cd e2e && npm install && npx playwright install chromium && cd ..
    ```
 
 ---
@@ -110,7 +109,7 @@ Alternatively, you can run the backend and frontend separately:
 - **Frontend** (Vite dev server with HMR, proxying to backend):
   ```bash
   cd ui
-  pnpm dev
+  npm run dev
   ```
 
 ### Testing
@@ -143,7 +142,7 @@ make fmt
 
 Ensure frontend code conforms to formatting conventions:
 ```bash
-cd ui && pnpm lint
+cd ui && npm run lint
 ```
 
 ### Updating OpenAPI Docs

@@ -3,7 +3,7 @@
  * and captures marketing-quality PNGs into screenshots/.
  *
  * Run via:  make screenshots
- * Excluded from the regular `pnpm test` run (see playwright.config.ts testIgnore).
+ * Excluded from the regular `npm test` run (see playwright.config.ts testIgnore).
  */
 import { test } from '@playwright/test'
 import fs from 'fs'

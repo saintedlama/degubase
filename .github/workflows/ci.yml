@@ -20,16 +20,14 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Setup pnpm and Node.js
-        uses: pnpm/setup@v3
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
-          version: 11.0.9
-          runtime: node@22
-          cache: true
+          node-version: 22
+          cache: npm
           cache-dependency-path: |
-            ui/pnpm-lock.yaml
-            e2e/pnpm-lock.yaml
-          install: false
+            ui/package-lock.json
+            e2e/package-lock.json
 
       - name: Go tests and checks
         id: goship
@@ -53,18 +51,18 @@ jobs:
           retention-days: 7
 
       - name: Install UI dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
         working-directory: ui
 
       - name: Build UI
-        run: pnpm run build
+        run: npm run build
         working-directory: ui
 
       - name: Build server
         run: go build -o bin/degubase ./cmd/server
 
       - name: Install E2E dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
         working-directory: e2e
 
       - name: Cache Playwright browsers
@@ -74,15 +72,15 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package.json') }}
 
       - name: Install Playwright system deps
-        run: pnpm exec playwright install-deps chromium
+        run: npx playwright install-deps chromium
         working-directory: e2e
 
       - name: Install Playwright browsers (from cache)
-        run: pnpm exec playwright install chromium
+        run: npx playwright install chromium
         working-directory: e2e
 
       - name: Run E2E tests
-        run: pnpm test
+        run: npm test
         working-directory: e2e
         env:
           CI: "true"

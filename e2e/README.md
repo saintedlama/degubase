@@ -68,14 +68,14 @@ creation flow itself is what is being tested (e.g. `workspace/codes.spec.ts`).
 
 ```sh
 # All tests (starts servers automatically via webServer config)
-pnpm exec playwright test
+npx playwright test
 
 # A single domain
-pnpm exec playwright test e2e/schema/
+npx playwright test e2e/schema/
 
 # One file
-pnpm exec playwright test e2e/records/bulk.spec.ts
+npx playwright test e2e/records/bulk.spec.ts
 
 # With UI explorer
-pnpm exec playwright test --ui
+npx playwright test --ui
 ```

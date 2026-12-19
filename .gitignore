@@ -13,7 +13,7 @@ internal/web/dist/*
 data/
 
 # Frontend
-*/node_modules/
+node_modules/
 ui/dist/
 ui/.vite/
 

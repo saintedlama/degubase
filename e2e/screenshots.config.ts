@@ -33,7 +33,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `pnpm --dir ../ui run dev -- --port 5174`,
+      command: `npm --prefix ../ui run dev -- --port 5174 --bypass-lock`,
       env: {
         VITE_PORT: '5174',
         API_PROXY_TARGET: 'http://localhost:8089',

@@ -1,10 +1,9 @@
 FROM node:24-slim AS ui
 WORKDIR /app/ui
-RUN corepack enable
-COPY ui/package.json ui/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY ui/package.json ui/package-lock.json ./
+RUN npm ci
 COPY ui/ ./
-RUN pnpm build
+RUN npm run build
 
 FROM golang:1.27-alpine AS builder
 WORKDIR /app

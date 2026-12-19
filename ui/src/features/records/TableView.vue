@@ -686,7 +686,19 @@ watch(
     activeView,
     (view) => {
         if (!view) return;
-        viewConfig.value = parseConfig(view.config, view.type);
+        const cfg = parseConfig(view.config, view.type);
+        if (route.query.filters) {
+            try {
+                cfg.filters = JSON.parse(String(route.query.filters));
+            } catch {}
+        }
+        if (route.query.sort) {
+            try {
+                const parsed = JSON.parse(String(route.query.sort));
+                cfg.sort = Array.isArray(parsed) ? parsed : [parsed];
+            } catch {}
+        }
+        viewConfig.value = cfg;
     },
     { immediate: true },
 );
@@ -949,10 +961,20 @@ watch(renamingViewCode, async (code) => {
 
 function onOpenRow({ row, isNew }) {
     const { workspaceCode, tableCode } = route.params;
-    const newParam = isNew ? "&new=1" : "";
-    router.push(
-        `/workspaces/${workspaceCode}/tables/${tableCode}/rows/${row.id}?view=${activeViewCode.value}${newParam}`,
-    );
+    const query = { view: activeViewCode.value };
+    if (isNew) query.new = "1";
+    if (hasModifiedConfig.value) {
+        if (viewConfig.value.filters?.length) {
+            query.filters = JSON.stringify(viewConfig.value.filters);
+        }
+        if (viewConfig.value.sort?.length) {
+            query.sort = JSON.stringify(viewConfig.value.sort);
+        }
+    }
+    router.push({
+        path: `/workspaces/${workspaceCode}/tables/${tableCode}/rows/${row.id}`,
+        query,
+    });
 }
 
 async function load() {

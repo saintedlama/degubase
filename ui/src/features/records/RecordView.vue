@@ -7,44 +7,137 @@
       :save-status="saveStatus"
       :workspace-code="workspaceCode"
       :table-code="tableCode"
+      :row-index="rowIndex"
+      :nav-total="navTotal"
       :prev-row-id="prevRowId"
       :next-row-id="nextRowId"
+      :mode="mode"
+      :focused-field-name="focusedCol?.name ?? ''"
       @close="close"
       @create-row="createRow"
       @duplicate-row="duplicateRow"
       @delete-row="deleteRow"
       @navigate="navigate"
+      @update:mode="setMode"
+      @clear-focus="setFocusedCol(null)"
     />
 
-    <!-- Form body -->
+    <!-- Form / Read body -->
     <div ref="formEl" class="flex-1 overflow-auto">
-      <div class="max-w-2xl mx-auto px-8 py-8 flex flex-col gap-7">
+      <div :class="['mx-auto px-8 py-8 flex flex-col', focusedCol ? 'max-w-4xl gap-5' : 'max-w-2xl gap-7']">
 
-        <div v-for="col in sortedColumns" :key="col.id">
-          <!-- Field label -->
-          <div class="flex items-center gap-1.5 mb-2">
-            <span class="flex items-center justify-center w-5 h-5 text-text-2 bg-border-1 rounded shrink-0">
-              <component :is="typeIcon(col.type)" size="12" />
-            </span>
-            <label class="text-xs font-semibold text-text-2 tracking-wide">{{ col.name }}</label>
+        <!-- Focused field mode -->
+        <template v-if="focusedCol">
+          <!-- Collapsed summary of non-focused fields -->
+          <div
+            v-if="otherColumns.length"
+            data-testid="collapsed-fields-summary"
+            class="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 rounded-lg bg-surface-2 border border-border-1 text-xs"
+          >
+            <button
+              v-for="col in otherColumns"
+              :key="col.id"
+              type="button"
+              class="inline-flex items-center gap-1.5 bg-transparent border-none p-0 text-left max-w-56"
+              :class="isFocusableField(col) ? 'cursor-pointer hover:text-brand-600' : 'cursor-default'"
+              :title="isFocusableField(col) ? `Focus ${col.name}` : col.name"
+              @click="isFocusableField(col) ? setFocusedCol(col.code) : null"
+            >
+              <span class="text-text-3 shrink-0">{{ col.name }}:</span>
+              <span class="text-text-1 font-medium truncate">{{ displayValue(row, col) || '—' }}</span>
+            </button>
           </div>
 
+          <!-- Focused field header + content -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2 pb-2 border-b border-border-1">
+              <span class="flex items-center justify-center w-5 h-5 text-text-2 bg-border-1 rounded shrink-0">
+                <component :is="typeIcon(focusedCol.type)" size="12" />
+              </span>
+              <label class="text-sm font-semibold text-text-1 tracking-wide">{{ focusedCol.name }}</label>
+              <div class="ml-auto flex items-center gap-1.5">
+                <button
+                  v-if="mode !== 'read'"
+                  type="button"
+                  data-testid="focused-edit-toggle"
+                  class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded border border-border-1 bg-surface-1 text-text-2 hover:text-text-1 hover:bg-surface-2 cursor-pointer transition-colors"
+                  :title="editingFocusedField ? 'Done editing (Esc)' : 'Edit field (Enter)'"
+                  @click="toggleFocusedEdit"
+                >
+                  <RiEyeLine v-if="editingFocusedField" size="13" />
+                  <RiPencilLine v-else size="13" />
+                  {{ editingFocusedField ? 'Done' : 'Edit' }}
+                </button>
+                <button
+                  type="button"
+                  data-testid="exit-focus-btn"
+                  class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded border border-border-1 bg-surface-1 text-text-2 hover:text-text-1 hover:bg-surface-2 cursor-pointer transition-colors"
+                  title="Exit focus (Esc)"
+                  @click="setFocusedCol(null)"
+                >
+                  <RiFullscreenExitLine size="13" />
+                  Exit focus
+                </button>
+              </div>
+            </div>
 
-          <FieldEditor
-            v-model="formData[col.code]"
-            :col="col"
-            :row="row"
-            :workspace-code="workspaceCode"
-            :table-code="tableCode"
-            :row-id="row.id"
-            variant="form"
-            @commit="onFieldCommit(col)"
-            @file-upload="onFileUpload(col, $event)"
-            @file-remove="onFileRemove(col)"
-            @lightbox="lightboxSrc = $event.src; lightboxAlt = $event.alt"
-            @column-updated="emit('column-updated', $event)"
-          />
-        </div>
+            <div :class="editingFocusedField ? '' : 'max-w-[75ch]'">
+              <FieldEditor
+                v-model="formData[focusedCol.code]"
+                :col="focusedCol"
+                :row="row"
+                :workspace-code="workspaceCode"
+                :table-code="tableCode"
+                :row-id="row.id"
+                :variant="editingFocusedField ? 'form' : 'read'"
+                @commit="onFieldCommit(focusedCol)"
+                @file-upload="onFileUpload(focusedCol, $event)"
+                @file-remove="onFileRemove(focusedCol)"
+                @lightbox="lightboxSrc = $event.src; lightboxAlt = $event.alt"
+                @column-updated="emit('column-updated', $event)"
+              />
+            </div>
+          </div>
+        </template>
+
+        <!-- Standard all-fields mode (Edit or Read) -->
+        <template v-else>
+          <div v-for="col in sortedColumns" :key="col.id">
+            <!-- Field label -->
+            <div class="flex items-center gap-1.5 mb-2">
+              <span class="flex items-center justify-center w-5 h-5 text-text-2 bg-border-1 rounded shrink-0">
+                <component :is="typeIcon(col.type)" size="12" />
+              </span>
+              <label class="text-xs font-semibold text-text-2 tracking-wide">{{ col.name }}</label>
+              <button
+                v-if="isFocusableField(col)"
+                type="button"
+                :data-testid="`focus-field-${col.code}`"
+                class="ml-auto inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] text-text-3 hover:text-text-1 bg-transparent hover:bg-border-1 border-none rounded cursor-pointer transition-colors"
+                :title="`Focus ${col.name}`"
+                @click="setFocusedCol(col.code)"
+              >
+                <RiFullscreenLine size="12" />
+                <span>Focus</span>
+              </button>
+            </div>
+
+            <FieldEditor
+              v-model="formData[col.code]"
+              :col="col"
+              :row="row"
+              :workspace-code="workspaceCode"
+              :table-code="tableCode"
+              :row-id="row.id"
+              :variant="mode === 'read' ? 'read' : 'form'"
+              @commit="onFieldCommit(col)"
+              @file-upload="onFileUpload(col, $event)"
+              @file-remove="onFileRemove(col)"
+              @lightbox="lightboxSrc = $event.src; lightboxAlt = $event.alt"
+              @column-updated="emit('column-updated', $event)"
+            />
+          </div>
+        </template>
 
         <!-- Referencing records panel -->
         <div class="border-t border-border-1 pt-6 mt-2">
@@ -96,7 +189,7 @@
 
           <div v-if="historyOpen" class="mt-3 flex flex-col gap-3">
             <!-- Add annotation input -->
-            <div class="flex flex-col gap-1.5" @keydown.ctrl.enter.prevent="submitAnnotation" @keydown.meta.enter.prevent="submitAnnotation">
+            <div v-if="mode !== 'read'" class="flex flex-col gap-1.5" @keydown.ctrl.enter.prevent="submitAnnotation" @keydown.meta.enter.prevent="submitAnnotation">
               <MarkdownEditor v-model="newAnnotation" />
               <div class="flex items-center justify-between">
                 <span class="text-[10px] text-text-3">Ctrl+Enter to submit · markdown supported</span>
@@ -125,6 +218,7 @@
                     </span>
                   </div>
                   <button
+                    v-if="mode !== 'read'"
                     class="text-[11px] font-medium text-text-2 hover:text-brand-600 dark:hover:text-brand-400 bg-transparent border-none cursor-pointer px-0 py-0 transition-colors shrink-0"
                     @click="revert(entry)"
                   >Revert</button>
@@ -145,6 +239,7 @@
                     class="flex-1 text-[11px] italic text-text-2 leading-snug"
                   />
                   <button
+                    v-if="mode !== 'read'"
                     class="text-[10px] text-text-3 hover:text-brand-600 dark:hover:text-brand-400 bg-transparent border-none cursor-pointer px-0 py-0 shrink-0 transition-colors"
                     @click="startEdit(entry)"
                   >{{ entry.annotation ? 'Edit note' : '+ Add note' }}</button>
@@ -170,7 +265,7 @@
                       {{ relativeTime(entry.changed_at) }}
                     </span>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div v-if="mode !== 'read'" class="flex items-center gap-1.5 shrink-0">
                     <button
                       class="text-[10px] text-text-3 hover:text-brand-600 dark:hover:text-brand-400 bg-transparent border-none cursor-pointer px-0 py-0 transition-colors"
                       @click="startEdit(entry)"
@@ -212,9 +307,10 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, reactive, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../../api/client.js'
+import { displayValue } from './cellHelpers.js'
 import FieldEditor from './FieldEditor.vue'
 import ImageLightbox from './ImageLightbox.vue'
 import MarkdownEditor from '../../foundation/MarkdownEditor.vue'
@@ -225,6 +321,7 @@ import { useReferencesBlock } from '../../foundation/useReferencesBlock.js'
 import RecordToolbar from './RecordToolbar.vue'
 import {
   RiTimeLine, RiEditLine, RiStickyNoteLine, RiLinksLine, RiArrowDownSLine, RiArrowUpSLine, RiNodeTree,
+  RiFullscreenLine, RiFullscreenExitLine, RiPencilLine, RiEyeLine,
 } from '@remixicon/vue'
 import { typeIcon } from '../schema/columnTypes.js'
 
@@ -233,12 +330,18 @@ const props = defineProps({
   tableCode: { type: String, required: true },
   table: { type: Object, required: true },
   row: { type: Object, required: true },
-  rowIndex: { type: Number, default: 0 },
+  rowIndex: { type: Number, default: -1 },
+  navTotal: { type: Number, default: 0 },
   prevRowId: { type: Number, default: null },
   nextRowId: { type: Number, default: null },
   autoFocus: { type: Boolean, default: false },
+  mode: { type: String, default: 'edit' },
+  focusedColCode: { type: String, default: null },
 })
-const emit = defineEmits(['close', 'row-updated', 'navigate', 'row-deleted', 'row-created', 'column-updated'])
+const emit = defineEmits([
+  'close', 'row-updated', 'navigate', 'row-deleted', 'row-created', 'column-updated',
+  'update:mode', 'update:focusedColCode',
+])
 
 const route = useRoute()
 const router = useRouter()
@@ -257,6 +360,115 @@ const sortedColumns = computed(() =>
   [...(props.table.columns ?? [])].sort((a, b) => a.position - b.position)
 )
 
+function isFocusableField(col) {
+  return ['markdown', 'mermaid', 'long-text'].includes(col?.type)
+}
+
+const focusedCol = computed(() =>
+  props.focusedColCode
+    ? sortedColumns.value.find(c => c.code === props.focusedColCode && isFocusableField(c)) ?? null
+    : null
+)
+
+const otherColumns = computed(() =>
+  focusedCol.value
+    ? sortedColumns.value.filter(c => c.id !== focusedCol.value.id)
+    : []
+)
+
+const editingFocusedField = ref(false)
+
+async function setMode(nextMode) {
+  if (nextMode === props.mode) return
+  if (nextMode === 'read' && dirty) {
+    await save()
+  }
+  editingFocusedField.value = false
+  emit('update:mode', nextMode)
+}
+
+async function setFocusedCol(colCode) {
+  if (editingFocusedField.value && dirty) {
+    await save()
+  }
+  editingFocusedField.value = false
+  emit('update:focusedColCode', colCode)
+}
+
+async function toggleFocusedEdit() {
+  if (editingFocusedField.value) {
+    if (dirty) await save()
+    editingFocusedField.value = false
+  } else {
+    editingFocusedField.value = true
+  }
+}
+
+function isEditableTarget(el) {
+  if (!el || !(el instanceof Element)) return false
+  return Boolean(el.closest('input, textarea, select, [contenteditable="true"], .cm-editor, .tiptap'))
+}
+
+function onDocumentKeydown(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (document.querySelector('.tiptap-wrap.fullscreen')) return
+
+  if (e.key === 'Escape') {
+    if (lightboxSrc.value) {
+      lightboxSrc.value = null
+      return
+    }
+    if (editingFocusedField.value) {
+      e.preventDefault()
+      toggleFocusedEdit()
+      return
+    }
+    if (focusedCol.value) {
+      e.preventDefault()
+      setFocusedCol(null)
+      return
+    }
+    if (props.mode === 'read') {
+      e.preventDefault()
+      close()
+    }
+    return
+  }
+
+  if (isEditableTarget(e.target)) return
+
+  if (e.key === 'j' || e.key === 'ArrowRight') {
+    if (props.nextRowId != null) {
+      e.preventDefault()
+      navigate(props.nextRowId)
+    }
+    return
+  }
+  if (e.key === 'k' || e.key === 'ArrowLeft') {
+    if (props.prevRowId != null) {
+      e.preventDefault()
+      navigate(props.prevRowId)
+    }
+    return
+  }
+  if (e.key === 'e') {
+    e.preventDefault()
+    if (props.mode === 'read') {
+      setMode('edit')
+      if (focusedCol.value) editingFocusedField.value = true
+    } else if (focusedCol.value) {
+      toggleFocusedEdit()
+    } else {
+      setMode('read')
+    }
+    return
+  }
+  if (e.key === 'Enter' && props.mode !== 'read' && focusedCol.value && !editingFocusedField.value) {
+    e.preventDefault()
+    editingFocusedField.value = true
+  }
+}
+
 const rowTitle = computed(() => {
   const firstText = sortedColumns.value.find(c =>
     ['text', 'long-text', 'email', 'url'].includes(c.type)
@@ -266,6 +478,7 @@ const rowTitle = computed(() => {
 })
 
 onMounted(() => {
+  document.addEventListener('keydown', onDocumentKeydown)
   if (!props.autoFocus) return
   nextTick(() => {
     const first = formEl.value?.querySelector(
@@ -273,6 +486,10 @@ onMounted(() => {
     )
     first?.focus()
   })
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onDocumentKeydown)
 })
 
 const formData = reactive({})
@@ -556,6 +773,7 @@ async function revert(entry) {
 }
 
 watch(() => props.row.id, () => {
+  editingFocusedField.value = false
   history.value = []
   historyLoaded.value = false
   historyOpen.value = false

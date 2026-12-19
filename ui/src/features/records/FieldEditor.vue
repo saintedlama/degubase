@@ -65,6 +65,188 @@
     />
   </template>
 
+  <!-- ── Read variant: non-editable record reading posture ─────── -->
+  <template v-else-if="variant === 'read'">
+    <p v-if="col.type === 'created-at'" class="text-sm text-text-2">{{ formatDate(row.created_at) }}</p>
+    <p v-else-if="col.type === 'updated-at'" class="text-sm text-text-2">{{ formatDate(row.updated_at) }}</p>
+
+    <template v-else-if="col.type === 'markdown'">
+      <MarkdownViewer v-if="localVal" :content="String(localVal)" reading class="text-text-1" />
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'mermaid'">
+      <MarkdownViewer v-if="localVal" :content="'```mermaid\n' + localVal + '\n```'" reading />
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'long-text'">
+      <div v-if="localVal" class="text-[15px] leading-relaxed text-text-1 whitespace-pre-wrap break-words">
+        <template v-for="(seg, idx) in linkifySegments(localVal)" :key="idx">
+          <a
+            v-if="seg.href"
+            :href="seg.href"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-brand-600 dark:text-brand-400 underline break-all"
+          >{{ seg.text }}</a>
+          <template v-else>{{ seg.text }}</template>
+        </template>
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'url'">
+      <a
+        v-if="localVal"
+        :href="safeHref(localVal)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm text-brand-600 dark:text-brand-400 underline break-all"
+      >{{ localVal }}</a>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'email'">
+      <a
+        v-if="localVal"
+        :href="'mailto:' + localVal"
+        class="text-sm text-brand-600 dark:text-brand-400 underline"
+      >{{ localVal }}</a>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <span v-else-if="col.type === 'checkbox'" class="text-sm text-text-1">{{ localVal ? 'Yes' : 'No' }}</span>
+
+    <template v-else-if="col.type === 'single-select'">
+      <PillBadge v-if="localVal" :col="col" :value="localVal" />
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'multi-select'">
+      <div v-if="localVal?.length" class="flex flex-wrap gap-1.5">
+        <PillBadge v-for="v in [localVal].flat()" :key="v" :col="col" :value="v" />
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'symbol' || col.type === 'emoji'">
+      <span v-if="localVal" class="text-xl leading-none" :title="getEmoji(localVal)?.label">{{ resolveEmoji(localVal) }}</span>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <div v-else-if="col.type === 'rating'" class="flex items-center gap-0.5">
+      <span
+        v-for="star in 5"
+        :key="star"
+        class="text-xl leading-none"
+        :class="star <= (localVal || 0) ? 'text-amber-400' : 'text-zinc-200 dark:text-[#3c3c3c]'"
+      >★</span>
+      <span class="ml-1.5 text-sm text-text-2">{{ localVal || 0 }} / 5</span>
+    </div>
+
+    <template v-else-if="col.type === 'date'">
+      <span v-if="localVal" class="text-sm text-text-1">{{ formatDateOnly(localVal) }}</span>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'datetime'">
+      <span v-if="localVal" class="text-sm text-text-1">{{ formatDate(localVal) }}</span>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'percent'">
+      <div v-if="localVal !== '' && localVal != null" class="flex items-center gap-3 max-w-xs">
+        <div class="flex-1 h-2 bg-border-1 rounded-full overflow-hidden">
+          <div
+            class="h-full bg-brand-500 rounded-full transition-all"
+            :style="{ width: Math.max(0, Math.min(100, Number(localVal) || 0)) + '%' }"
+          />
+        </div>
+        <span class="text-sm font-medium text-text-1 tabular-nums">{{ formatNumber(localVal) }}%</span>
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="isNumber">
+      <span v-if="localVal !== '' && localVal != null" class="text-sm text-text-1 tabular-nums">
+        {{ col.type === 'currency' ? formatCurrency(localVal) : formatNumber(localVal) }}
+      </span>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'file' || col.type === 'image'">
+      <div v-if="fileMeta" class="flex items-start gap-3">
+        <img
+          v-if="col.type === 'image' && isImageMime(fileMeta.mimeType)"
+          :src="fileUrl(workspaceCode, tableCode, rowId, fileMeta.fileId)"
+          class="max-h-96 max-w-full w-auto object-contain rounded-lg border border-border-1 cursor-zoom-in bg-surface-2"
+          :alt="fileMeta.filename"
+          @click.stop="emit('lightbox', { src: fileUrl(workspaceCode, tableCode, rowId, fileMeta.fileId), alt: fileMeta.filename })"
+        />
+        <div v-else class="flex items-center gap-3 p-3 bg-surface-2 rounded-lg border border-border-1">
+          <span class="text-xl">📄</span>
+          <div class="min-w-0">
+            <div class="text-sm font-medium text-text-1 truncate max-w-80">{{ fileMeta.filename }}</div>
+            <div class="text-xs text-text-2">{{ formatFileSize(fileMeta.size) }}</div>
+          </div>
+        </div>
+        <a
+          :href="fileUrl(workspaceCode, tableCode, rowId, fileMeta.fileId)"
+          :download="fileMeta.filename"
+          class="flex items-center justify-center w-7 h-7 bg-transparent border border-border-1 text-text-2 cursor-pointer rounded-md hover:text-brand-600 hover:border-brand-400 transition-colors shrink-0"
+          title="Download"
+        >
+          <RiDownloadLine size="14" />
+        </a>
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'checklist'">
+      <div v-if="localVal?.length" class="flex flex-col gap-2">
+        <div class="flex items-center gap-2.5 max-w-xs">
+          <span class="text-xs font-medium text-text-2 tabular-nums">
+            {{ localVal.filter(i => i.checked).length }} / {{ localVal.length }}
+          </span>
+          <div class="flex-1 h-1.5 bg-border-1 rounded-full overflow-hidden">
+            <div
+              class="h-full bg-brand-500 rounded-full transition-all"
+              :style="{ width: (localVal.filter(i => i.checked).length / localVal.length * 100) + '%' }"
+            />
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div v-for="(item, idx) in localVal" :key="idx" class="flex items-center gap-2 text-sm">
+            <span :class="item.checked ? 'text-brand-600 dark:text-brand-400' : 'text-text-3'">{{ item.checked ? '✓' : '○' }}</span>
+            <span :class="item.checked ? 'line-through text-text-3' : 'text-text-1'">{{ item.text }}</span>
+          </div>
+        </div>
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else-if="col.type === 'row-link'">
+      <div v-if="localVal" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border-1 bg-surface-2 text-sm text-text-1">
+        <RiNodeTree size="13" class="text-text-3 shrink-0" />
+        <span>{{ localVal.label }}</span>
+        <router-link
+          :to="`/workspaces/${workspaceCode}/tables/${rowLinkTargetCode}/rows/${localVal.id}?mode=read&returnTo=${encodeURIComponent(route.fullPath)}`"
+          class="text-text-3 hover:text-brand-600 transition-colors"
+          title="Open linked record"
+        >
+          <RiArrowRightUpLine size="14" />
+        </router-link>
+      </div>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+
+    <template v-else>
+      <span v-if="localVal !== '' && localVal != null" class="text-sm text-text-1 break-words">{{ localVal }}</span>
+      <span v-else class="text-sm text-text-3 italic">Empty</span>
+    </template>
+  </template>
+
   <!-- ── Form variant: record detail form fields ─────────────── -->
   <template v-else>
     <!-- Read-only system timestamps -->
@@ -285,15 +467,19 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { fileUrl, thumbnailUrl } from '../../api/client.js'
 import MarkdownEditor from '../../foundation/MarkdownEditor.vue'
+import MarkdownViewer from '../../foundation/MarkdownViewer.vue'
 import MermaidEditor from '../../foundation/MermaidEditor.vue'
 import MultiSelectEditor from '../views/MultiSelectEditor.vue'
 import SelectPicker from '../views/SelectPicker.vue'
 import EmojiPicker from '../views/EmojiPicker.vue'
+import PillBadge from '../../foundation/PillBadge.vue'
 import ChecklistEditor from './ChecklistEditor.vue'
 import RowLinkPicker from './RowLinkPicker.vue'
-import { RiUploadLine, RiDownloadLine, RiCloseLine, RiFullscreenLine } from '@remixicon/vue'
+import { getEmoji, resolveEmoji } from '../views/emojis.js'
+import { RiUploadLine, RiDownloadLine, RiCloseLine, RiFullscreenLine, RiNodeTree, RiArrowRightUpLine } from '@remixicon/vue'
 import IconButton from '../../foundation/IconButton.vue'
 
 const props = defineProps({
@@ -308,6 +494,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'commit', 'cancel', 'tab', 'file-upload', 'file-remove', 'lightbox', 'column-updated'])
 
+const route = useRoute()
 const fileInputEl = ref(null)
 
 const localVal = computed({
@@ -354,6 +541,46 @@ function setRating(star) {
   const next = star === (props.modelValue || 0) ? 0 : star
   emit('update:modelValue', next)
   emit('commit')
+}
+
+function safeHref(raw) {
+  const s = String(raw ?? '').trim()
+  if (/^(https?:|mailto:|\/)/i.test(s)) return s
+  return `https://${s}`
+}
+
+function formatDateOnly(val) {
+  const s = String(val ?? '').trim()
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
+  if (!m) return formatDate(s)
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(undefined, { dateStyle: 'medium' })
+}
+
+function formatNumber(val) {
+  const n = Number(val)
+  if (Number.isNaN(n)) return String(val)
+  return new Intl.NumberFormat().format(n)
+}
+
+function formatCurrency(val) {
+  const n = Number(val)
+  if (Number.isNaN(n)) return `$${val}`
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(n)
+}
+
+function linkifySegments(raw) {
+  const text = String(raw ?? '')
+  const urlRe = /https?:\/\/[^\s<>"'`)\]]+/g
+  const segments = []
+  let last = 0
+  for (const match of text.matchAll(urlRe)) {
+    const idx = match.index ?? 0
+    if (idx > last) segments.push({ text: text.slice(last, idx), href: null })
+    segments.push({ text: match[0], href: match[0] })
+    last = idx + match[0].length
+  }
+  if (last < text.length) segments.push({ text: text.slice(last), href: null })
+  return segments
 }
 </script>
 

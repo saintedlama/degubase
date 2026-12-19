@@ -269,7 +269,7 @@ Degubase is built with **Go** and **Vue 3** (Vite + Tailwind CSS).
 
 ### Prerequisites
 - [Go](https://go.dev) 1.24+
-- [pnpm](https://pnpm.io)
+- [Node.js](https://nodejs.org) 22+ (with `npm`)
 
 ### Common Commands
 ```bash

@@ -26,28 +26,28 @@ screenshots:
 	rm -rf e2e/e2e-data screenshots
 	go clean -cache
 	go run ./cmd/seed_demo
-	cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm exec playwright test --config screenshots.config.ts
+	cd e2e && npm ci && npx playwright install chromium && npx playwright test --config screenshots.config.ts
 
 ## Same as screenshots but with the browser window visible
 screenshots-headed:
 	rm -rf e2e/e2e-data screenshots
 	go clean -cache
 	go run ./cmd/seed_demo
-	cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm exec playwright test --config screenshots.config.ts --headed
+	cd e2e && npm ci && npx playwright install chromium && npx playwright test --config screenshots.config.ts --headed
 
 ## Run Playwright e2e smoke tests (installs deps on first run)
 e2e:
 	rm -rf e2e/e2e-data
-	cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test
+	cd e2e && npm ci && npx playwright install chromium && npm test
 
 ## Run Playwright e2e tests with frontend coverage → coverage/lcov.info
 e2e-coverage:
 	rm -rf e2e/e2e-data coverage
-	cd e2e && pnpm install && pnpm exec playwright install chromium && COVERAGE=1 pnpm test
+	cd e2e && npm ci && npx playwright install chromium && COVERAGE=1 npm test
 
 ## Open Playwright interactive UI (servers start automatically, reused if already running)
 e2e-ui:
-	cd e2e && pnpm install && pnpm exec playwright install chromium && pnpm test:ui
+	cd e2e && npm ci && npx playwright install chromium && npm run test:ui
 
 ## Start backend (with live reload via air) and frontend in development mode
 dev:
@@ -60,7 +60,7 @@ test:
 ## Build Go binary and Vue production bundle
 build: generate
 	go build -o bin/degubase ./cmd/server
-	cd ui && pnpm run build
+	cd ui && npm run build
 
 ## Drop and recreate the local database (next server start rebuilds from schema)
 db-reset:

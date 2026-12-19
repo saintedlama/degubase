@@ -79,8 +79,8 @@ github.com/rogpeppe/go-internal v1.9.0 h1:73kH8U+JUqXU8lRuOHeVHaa/SZPifC7BkcraZV
 github.com/rogpeppe/go-internal v1.9.0/go.mod h1:WtVeX8xhTBvf0smdhujwtBcq4Qrzq/fJaraNFVN+nFs=
 github.com/sagikazarmark/locafero v0.12.0 h1:/NQhBAkUb4+fH1jivKHWusDYFjMOOKU88eegjfxfHb4=
 github.com/sagikazarmark/locafero v0.12.0/go.mod h1:sZh36u/YSZ918v0Io+U9ogLYQJ9tLLBmM4eneO6WwsI=
-github.com/saintedlama/goship/v2 v2.3.0 h1:mePWCT41vqLz99Csw/5emIG7B56S0qEgUs2Q67jCe7o=
-github.com/saintedlama/goship/v2 v2.3.0/go.mod h1:FpOpMcCtIZwzP516+mC2YY60Lp1HOVY/24mGew+ZeN0=
+github.com/saintedlama/goship/v2 v2.3.2-0.20261213165743-80866c68668e h1:MqE0f3ouHAAuRjxltAap/JJQMLVZsStJhTowr1rEenM=
+github.com/saintedlama/goship/v2 v2.3.2-0.20261213165743-80866c68668e/go.mod h1:muxW1EJM1CLeSU+YJ1FcX9TpZHvGNyhWCMLtnHaf1yY=
 github.com/spf13/afero v1.15.0 h1:b/YBCLWAJdFWJTN9cLhiXXcD7mzKn9Dm86dNnfyQw1I=
 github.com/spf13/afero v1.15.0/go.mod h1:NC2ByUVxtQs4b3sIUphxK0NioZnmxgyCrfzeuq8lxMg=
 github.com/spf13/cast v1.10.0 h1:h2x0u2shc1QuLHfxi+cTJvs30+ZAHOGRic8uyGTDWxY=

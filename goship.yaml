@@ -1,0 +1,14 @@
+# Repository checks run by GoShip in `make test` and CI.
+# staticcheck and deadcode cover the whole module, not only the tested packages.
+checks:
+  gofmt: true
+  vet: true
+  tidy: true
+  staticcheck:
+    packages:
+      - ./...
+  deadcode:
+    args:
+      - -test
+    packages:
+      - ./...

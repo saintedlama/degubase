@@ -34,7 +34,7 @@ jobs:
       - name: Go tests and checks
         id: goship
         # TODO: switch back to saintedlama/goship@v2 once the v2.4.0 release is cut.
-        uses: saintedlama/goship@80866c68668e55ee780d945bd75361aa3e14d94d
+        uses: saintedlama/goship@2e370c774e9a42d4bd00d6255e6ac9ddfb356a42 # v2.3.1
         with:
           packages: ./internal/...
           coverage-ignore: testutil
